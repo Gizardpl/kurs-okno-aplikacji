@@ -1,0 +1,39 @@
+# Ustawienia Windows, strona dla deweloperów: Developer Mode wyłączony, okno potwierdzenia, włączony. Tylko uruchomienie
+# ręczne. Zawsze najświeższy obraz Windows z tabeli actions/runner-images; gdy przebieg na nim padnie, sam rusza poprzedni
+# obraz. Bez sekretów, bez zapisu do repo. Opis kroków: ustawienia-windows/main.js.
+name: ustawienia-windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  obrazy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      win: ${{ steps.wybor.outputs.win }}
+      win_zapas: ${{ steps.wybor.outputs.win_zapas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: wybor
+        name: Najświeższe obrazy systemu
+        shell: bash
+        run: node obrazy/wybierz.js | tee -a "$GITHUB_STEP_SUMMARY"
+
+  win:
+    needs: obrazy
+    uses: ./.github/workflows/ustawienia-windows-zrzut.yml
+    with:
+      obraz: ${{ needs.obrazy.outputs.win }}
+
+  win-zapas:
+    needs: [obrazy, win]
+    if: ${{ !cancelled() && needs.obrazy.result == 'success' && needs.win.result != 'success' }}
+    uses: ./.github/workflows/ustawienia-windows-zrzut.yml
+    with:
+      obraz: ${{ needs.obrazy.outputs.win_zapas }}

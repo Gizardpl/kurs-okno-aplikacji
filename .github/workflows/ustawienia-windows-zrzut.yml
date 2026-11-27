@@ -1,0 +1,47 @@
+# Jeden obraz Windows: Ustawienia na stronie dla deweloperów, zrzuty samego okna przy dwóch szerokościach, jasny motyw
+# (wywoływany z ustawienia-windows.yml). Bez sekretów, bez zapisu do repo; artefakt z czystej maszyny runnera, wgrywany
+# dopiero po kontroli prywatności tekstu okna (drzewo dostępności, fakty i werdykt).
+name: ustawienia-windows-zrzut
+
+on:
+  workflow_call:
+    inputs:
+      obraz:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  zrzut:
+    runs-on: ${{ inputs.obraz }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bez ekranu pierwszego uruchomienia (Windows 11 zasłania nim pulpit)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle -AutoSize | Out-String -Width 200
+          Get-Process WWAHost, CloudExperienceHostBroker -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          (New-Object -ComObject WScript.Shell).SendKeys('{ESC}')
+          Start-Sleep -Seconds 1
+          Get-Process WWAHost, CloudExperienceHostBroker -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+      - name: Ustawienia, Developer Mode, zrzuty okna
+        env:
+          USTAWIENIA_WYJSCIE: ${{ runner.temp }}/ustawienia
+        run: node ustawienia-windows/main.js
+      - id: prywatnosc
+        if: ${{ !cancelled() }}
+        name: Kontrola prywatności tekstu okna przed wgraniem
+        run: node prywatnosc/sprawdz.js --teksty "${{ runner.temp }}/ustawienia" --wyjscie "${{ runner.temp }}/prywatnosc"
+      - if: ${{ !cancelled() && steps.prywatnosc.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ustawienia-windows-${{ inputs.obraz }}
+          path: ${{ runner.temp }}/ustawienia
+          retention-days: 7

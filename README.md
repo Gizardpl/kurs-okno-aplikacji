@@ -16,6 +16,14 @@ w całości na wynajętym na chwilę Macu w GitHub Actions, bez konta i bez praw
 4. **Porównanie** z poprzednim wzorcem: raport mówi, w którym stanie okna i w którym miejscu coś się zmieniło, albo
    „0 różnic”.
 
+## Okna systemu (uruchamiane ręcznie)
+
+- `okna-wyboru.yml`: systemowe okno wyboru folderu na macOS i Windows, zrzuty i nagranie kolejnych kroków.
+- `ustawienia-windows.yml`: Ustawienia Windows na stronie dla deweloperów (Developer Mode wyłączony, okno potwierdzenia,
+  włączony), zrzuty samego okna przy szerokości 1280 i 1600 px, jasny motyw; tekst okna sprawdzany przed wgraniem.
+
+Oba biorą najświeższy obraz systemu GitHub Actions (`obrazy/wybierz.js`), a po porażce poprzedni obraz. Artefakty: 7 dni.
+
 ## Co zostaje po przebiegu
 
 | Artefakt | Zawartość | Jak długo |
