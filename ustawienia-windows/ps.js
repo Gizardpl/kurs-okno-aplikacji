@@ -139,11 +139,14 @@ function Kursor($h) {
   $null = [U]::SetCursorPos($x, $y)
 }
 function Stan($t) { $t.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState.ToString() }
-# Przełącznik Developer Mode: po nazwie albo identyfikatorze, a gdy przełącznik nazywa się inaczej (np. „Off”), ten, którego
-# najbliższy przodek zawiera napis „Developer Mode” (najpierw rodzic każdego przełącznika, potem dziadek, potem pradziadek).
+# Przełącznik Developer Mode: najpierw po dokładnym identyfikatorze, potem po dokładnej nazwie (nie po fragmencie: inne
+# przełączniki strony mają podobne id, np. SystemSettings_Developer_Mode_Setting_Sudo_ToggleSwitch, „Enable sudo”), a gdy
+# przełącznik nazywa się inaczej (np. „Off”), ten, którego najbliższy przodek zawiera napis „Developer Mode” (najpierw rodzic
+# każdego przełącznika, potem dziadek, potem pradziadek).
 function Przelacznik($h) {
   $wszystkie = @($UA::FromHandle($h).FindAll($DRZEWO::Descendants, (Warunek ($UA::IsTogglePatternAvailableProperty) $true)))
-  foreach ($t in $wszystkie) { if ($t.Current.Name -match 'Developer Mode' -or $t.Current.AutomationId -match 'Developer_?Mode') { return $t } }
+  foreach ($t in $wszystkie) { if ($t.Current.AutomationId -eq 'SystemSettings_Developer_Mode_ToggleSwitch') { return $t } }
+  foreach ($t in $wszystkie) { if ($t.Current.Name -eq 'Developer Mode') { return $t } }
   $widz = [System.Windows.Automation.TreeWalker]::ControlViewWalker
   $poziom = $wszystkie.Clone()
   for ($k = 0; $k -lt 3; $k++) {
